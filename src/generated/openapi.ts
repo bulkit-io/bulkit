@@ -478,7 +478,7 @@ export interface paths {
      *
      *     `totals`, `daily`, `channels` and `tags` describe the window. `queue` is a snapshot of right now and ignores `from`/`to` entirely.
      *
-     *     Every channel connected right now appears in `channels`, including those that published nothing. Publications whose account has since been disconnected collect in a single row with a null `channelId`, so the per-channel figures always sum to `totals`.
+     *     Every channel connected right now appears in `channels`, including those that published nothing. Publications whose account has since been disconnected collect in a single row with a null `channelId`, so the per-channel figures always sum to `totals`. Publications to a channel whose platform's terms require deleting its API data when access ends (YouTube) are the exception: when that channel is disconnected or its access revoked, its publications and their readings leave these figures entirely rather than joining that row.
      *
      *     `tags` behaves differently on purpose, and the difference matters: only tags something landed under appear, and the counts OVERLAP. A publication carrying two tags is counted under both, one carrying none under neither, so unlike `channels`, these do not sum to `totals` and must not be rendered as shares of it.
      *
@@ -767,6 +767,12 @@ export interface components {
       username: string | null;
       /** @description True when this account can no longer publish without a human re-authorizing it. Check it before scheduling: a post to a channel in this state is accepted and then fails at publish time. */
       needsReconnect: boolean;
+      /**
+       * Format: date-time
+       * @description When the platform’s access to this account was found revoked by its owner (outside Bulkit, e.g. in their Google account). Null for every other channel, including one that merely needs reconnecting. A revoked channel is "Disconnected: reauthorization required": its platform data was deleted, so `name` is a generic placeholder and `username` is null, and `needsReconnect` is true. Only the account owner reconnecting it in the app restores it.
+       * @example 2026-08-04T09:30:00.000Z
+       */
+      revokedAt: string | null;
       /**
        * @description Whether engagement figures are collected for this channel.
        *
@@ -2017,7 +2023,7 @@ export interface components {
     /** @description One channel’s copy of a submission: its own status and result. */
     PostChannel: {
       /**
-       * @description The connected account this went to. Null when that account has since been disconnected: the publication and its result survive, the link to a live channel does not.
+       * @description The connected account this went to. Null when that account has since been disconnected: the publication and its result survive, the link to a live channel does not. On YouTube, whose terms require deleting API data when access ends, disconnecting also clears `remoteUrl` and the platform's `error` text, and moves anything still scheduled back to `draft`; the text you wrote stays.
        * @example clx3k2p9q0001abcd1234efgh
        */
       channelId: string | null;
@@ -2129,7 +2135,7 @@ export interface components {
     /** @description One channel’s curve within the submission. Always present, even with no readings at all: omitting it would be indistinguishable from a channel the submission never went to, and "no readings" is the common case. */
     PostMetricsChannel: {
       /**
-       * @description The connected account, an id from `GET /public/v1/channels`, and what to join on for that channel’s `metricsStatus`, which is where the reason for an empty curve lives. Null once the account has been disconnected: the readings survive, the link doesn’t.
+       * @description The connected account, an id from `GET /public/v1/channels`, and what to join on for that channel’s `metricsStatus`, which is where the reason for an empty curve lives. Null once the account has been disconnected: the readings survive, the link doesn’t. Except on YouTube, whose readings are deleted when the channel is disconnected or its access revoked.
        * @example clx3k2p9q0001abcd1234efgh
        */
       channelId: string | null;
@@ -2199,7 +2205,7 @@ export interface components {
     RetractResult: {
       /** @description Channels whose copy is gone from the platform, and whose record went with it. */
       removed: {
-        /** @description The channel, matching `channels[].channelId` on the submission. Null when the account has since been disconnected: the post outlives the connection, and there is then no token to reach it with. */
+        /** @description The channel, matching `channels[].channelId` on the submission. Null when the account has since been disconnected: the post outlives the connection, and there is then no token to reach it with. A YouTube channel's readings do not outlive it: they are deleted when it is disconnected or its access is revoked. */
         channelId: string | null;
         /**
          * @description Its platform. Null for the same reason `channelId` is.
@@ -2224,7 +2230,7 @@ export interface components {
       }[];
       /** @description Channels still live, each with a sentence saying why. A non-empty list means the submission still EXISTS, holding exactly these channels, so `GET /posts/{id}` keeps working and calling retract again takes down what is left. */
       remaining: {
-        /** @description The channel, matching `channels[].channelId` on the submission. Null when the account has since been disconnected: the post outlives the connection, and there is then no token to reach it with. */
+        /** @description The channel, matching `channels[].channelId` on the submission. Null when the account has since been disconnected: the post outlives the connection, and there is then no token to reach it with. A YouTube channel's readings do not outlive it: they are deleted when it is disconnected or its access is revoked. */
         channelId: string | null;
         /**
          * @description Its platform. Null for the same reason `channelId` is.
@@ -2283,7 +2289,7 @@ export interface components {
     ReviseResult: {
       /** @description Channels whose live copy now reads as you sent it. */
       revised: {
-        /** @description The channel, matching `channels[].channelId` on the submission. Null when the account has since been disconnected: the post outlives the connection, and there is then no token to reach it with. */
+        /** @description The channel, matching `channels[].channelId` on the submission. Null when the account has since been disconnected: the post outlives the connection, and there is then no token to reach it with. A YouTube channel's readings do not outlive it: they are deleted when it is disconnected or its access is revoked. */
         channelId: string | null;
         /**
          * @description Its platform. Null for the same reason `channelId` is.
@@ -2308,7 +2314,7 @@ export interface components {
       }[];
       /** @description Channels that were not rewritten. `reason` tells the two cases apart: null means there was nothing to send (the text already matched) and a sentence means the platform refused. They share a list because the common case is a submission where one channel was fixed and the rest were left alone, which is not a partial failure. */
       unchanged: {
-        /** @description The channel, matching `channels[].channelId` on the submission. Null when the account has since been disconnected: the post outlives the connection, and there is then no token to reach it with. */
+        /** @description The channel, matching `channels[].channelId` on the submission. Null when the account has since been disconnected: the post outlives the connection, and there is then no token to reach it with. A YouTube channel's readings do not outlive it: they are deleted when it is disconnected or its access is revoked. */
         channelId: string | null;
         /**
          * @description Its platform. Null for the same reason `channelId` is.
@@ -2399,7 +2405,7 @@ export interface components {
     /** @description One connected account's share of the window. */
     StatsChannel: {
       /**
-       * @description The connected account, an id from `GET /public/v1/channels`. Null on the single row collecting publications whose account has since been disconnected, which is what keeps these figures summing to `totals`.
+       * @description The connected account, an id from `GET /public/v1/channels`. Null on the single row collecting publications whose account has since been disconnected, which is what keeps these figures summing to `totals`. Publications to a disconnected YouTube channel are not in that row, nor in `totals`: YouTube's terms require deleting them from analytics once access ends.
        * @example clx3k2p9q0001abcd1234efgh
        */
       channelId: string | null;
