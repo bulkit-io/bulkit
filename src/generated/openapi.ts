@@ -1526,6 +1526,8 @@ export interface components {
        * @example post
        */
       continuationNoun: string;
+      /** @description The platform’s terms require deleting what its API returned once access ends. Disconnecting such a channel, or the user revoking access at the platform, deletes its engagement readings and remote links, and its publications leave stats. Elsewhere they outlive a disconnect. */
+      deletesDataOnDisconnect: boolean;
     };
     /** @description What this platform accepts. Read these rather than hardcoding them: they change when a platform changes, and a client carrying its own copy will be wrong before we are. */
     PlatformLimits: {

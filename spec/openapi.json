@@ -6369,6 +6369,10 @@
             "type": "string",
             "description": "What this platform calls a block after the first: \"post\" on X, \"comment\" on LinkedIn. Travels so your own error messages can use the word your user would recognise.",
             "example": "post"
+          },
+          "deletesDataOnDisconnect": {
+            "type": "boolean",
+            "description": "The platform’s terms require deleting what its API returned once access ends. Disconnecting such a channel, or the user revoking access at the platform, deletes its engagement readings and remote links, and its publications leave stats. Elsewhere they outlive a disconnect."
           }
         },
         "required": [
@@ -6376,7 +6380,8 @@
           "name",
           "limits",
           "postTypes",
-          "continuationNoun"
+          "continuationNoun",
+          "deletesDataOnDisconnect"
         ]
       },
       "PlatformLimits": {
